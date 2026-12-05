@@ -9,40 +9,26 @@ first within each section.
 |---|---|---|
 | 2026-11-11 | History rewritten, on the owner's word: an employer email address on twenty commits and in two old versions of `git/config` became the personal one, and `claude/memory/dotfiles.md` is gone from every commit | It named employer-internal projects, and this repo is public. Every commit id changed: an id quoted in a doc before this date is the old one, so find the commit by its subject. GitHub still serves the old commits through the refs of PRs #1 and #2 until its support removes them |
 | 2026-11-11 | The tests drive the installer under `env -i` in scratch homes, with shims that block downloads and `sudo`, and install AdaptiveDesign from a local clone, never from GitHub | Nothing a test does may reach the real home or the network. The GitHub clone path is left to the owner (TODO below) |
-| 2026-11-11 | The Claude configuration moves to AdaptiveDesign; ConfigMe's installer clones it beside this repo and calls its installer | Owner's call. Details and reasons in [SPLIT.md](SPLIT.md) |
-
-## Rows written during the work
-
-What implementers record while building (contract gaps they filled, frozen
-things they dispute, work outside their milestone, public items they added,
-friction) is not in this file. It is one JSON object per line in
-[log.jsonl](log.jsonl), so that `scripts/check` can read it and it can be
-queried:
-
-```bash
-jq -c 'select(.settled == null)' docs/log.jsonl        # still open
-jq -r 'select(.kind == "gap") | [.milestone, .where, .chose, .settled] | @tsv' docs/log.jsonl
-```
-
-The row format is in [AGENTS.md](../AGENTS.md#log-rows). At each checkpoint
-the reviewer adds a `settled` field to every open row. A ruling that needs
-more than a phrase goes in "Decisions" above.
+| 2026-12-05 | The split's frame is retired: `frame/split` deleted, `scripts/check` removed, `SPLIT.md`, `frame.toml` and the frame's row log moved to [archive/](archive/); `scripts/test` stays as the installer's regression suite; changes land by feature branch and PR to `main` | The frame finished at Checkpoint C on 2026-11-11 and everything on `frame/split` was merged, but `AGENTS.md` still sent agents to that branch |
+| 2026-12-05 | Git answers GitHub HTTPS auth through `gh auth git-credential`, not `url.insteadOf` to SSH | Same fix for the username prompt, without rerouting every plugin manager's clone through the SSH key and port 22 |
+| 2026-11-11 | The Claude configuration moves to AdaptiveDesign; ConfigMe's installer clones it beside this repo and calls its installer | Owner's call. Details and reasons in [archive/SPLIT.md](archive/SPLIT.md) |
 
 ## TODO
 
 - No test runs M1's clone of AdaptiveDesign from GitHub: every case sets
-  `CONFIGME_NO_CLONE=1`. The owner checks it on a fresh machine before
-  Checkpoint C.
+  `CONFIGME_NO_CLONE=1`. The owner checks it on a fresh machine.
 - `install.ps1` ran on the Windows side on 2026-11-11 with
   `CONFIGME_NO_CLONE=1` and AdaptiveDesign cloned beside it by hand: exit
   0, 36 Claude links. Its clone from GitHub is as untested as
   `install.sh`'s. What the run showed about AdaptiveDesign's installer is
   in that repo's project log.
-- The split's frame is finished (Checkpoint C, 2026-11-11). `AGENTS.md`,
-  `frame.toml` and `docs/SPLIT.md` still describe it; the next frame here
-  replaces their milestone parts and keeps the rest.
 
 ## Done
+
+- 2026-12-05: the split's frame retired (see Decisions); `AGENTS.md`
+  rewritten for ordinary branch-and-PR work.
+- 2026-12-05: `git/config` hands GitHub HTTPS auth to `gh`; `--doctor`
+  warns when `gh` is missing or logged out.
 
 - 2026-11-11: M3, `claude/`, `github-templates/` and the Claude hooks in
   `bin/` removed: they live in AdaptiveDesign now. Both installers always

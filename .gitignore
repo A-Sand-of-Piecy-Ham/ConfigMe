@@ -2,5 +2,5 @@
 nvim/plugin/
 nvim/.cache/
 
-# Worktrees for milestone work (frame-first)
+# Agent worktrees, one per branch (AGENTS.md)
 /.claude/worktrees/
