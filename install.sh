@@ -340,6 +340,17 @@ doctor() {
 
     echo "==> commands"
     check_cmd git    "everything" yes "./install.sh --install-deps"
+    # git/config hands GitHub HTTPS auth to gh. Without a logged-in gh that
+    # fails silently back to a username prompt on every https:// remote.
+    if ! command -v gh >/dev/null 2>&1; then
+        warn "gh missing -- git prompts for a username on GitHub https:// remotes"
+        fix "install gh (https://cli.github.com), then: gh auth login"
+    elif gh auth status >/dev/null 2>&1; then
+        ok "gh logged in (git's GitHub HTTPS credential helper)"
+    else
+        warn "gh not logged in -- git prompts for a username on GitHub https:// remotes"
+        fix "gh auth login"
+    fi
     check_cmd tmux   "tmux/.tmux.conf" yes "./install.sh --install-deps"
     if nvim_new_enough; then
         ok "nvim $(nvim_version)"
