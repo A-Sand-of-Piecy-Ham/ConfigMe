@@ -62,8 +62,11 @@ silently lost to tmux-sidebar this way.
 ./install.sh --doctor   # confirm nothing broke
 ```
 
-Then commit. The Windows checkout at `C:\Users\maxwa\ConfigMe` is a read-only
-mirror and does not update itself:
+Those run against the real home, so they are the owner's to run, not an
+agent's (`AGENTS.md`). Then commit on a feature branch and open a PR to
+`main`; the change is live once the main checkout pulls `main`. The
+Windows checkout at `C:\Users\maxwa\ConfigMe` is a read-only mirror and
+does not update itself:
 
 ```bash
 cd /mnt/c/Users/maxwa/ConfigMe && git pull wsl main
@@ -73,4 +76,4 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\install.ps1"
 Re-running `install.ps1` is only needed when the change affects a Windows
 target. nvim is a junction, so nvim changes are live there after the pull alone.
 
-Never push without being asked: this repo commits straight to `main`, and the default branch is never pushed unasked.
+Never commit on or push `main`; it changes only through PRs.

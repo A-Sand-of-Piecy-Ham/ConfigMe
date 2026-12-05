@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The oracle for docs/SPLIT.md: one function per case listed there.
+# The installer's tests. Written as the oracle for the split's frame, one
+# function per case in docs/archive/SPLIT.md, and kept as its regression suite.
 #
 #   scripts/test                 every suite
 #   scripts/test <suite>...      delegate, removed
@@ -369,12 +370,12 @@ ad_lines() {
     sed -nE "s/^[[:space:]]*$1[[:space:]:]+//p" "$2" | cut -f1 | sed 's/[[:space:]]*$//' | grep -v '^$' || true
 }
 
-# "Exits zero" in docs/SPLIT.md is read as: the claude section adds no bad
+# "Exits zero" in docs/archive/SPLIT.md is read as: the claude section adds no bad
 # line of its own. ConfigMe's checking mode is --doctor, which also checks
 # the whole machine and fails in any scratch home; and a fresh home has no
 # instruction-load log, which claude-config-check reports as bad, and
 # AdaptiveDesign's --check runs that too. See the first dispute row of
-# milestone T in docs/log.jsonl.
+# milestone T in docs/archive/log.jsonl.
 t_check_delegates() {
     local h f ad sec msg doc_ok doc_bad
     local -a want_ok ad_bad missing=() extra=()
@@ -455,7 +456,7 @@ t_no_dangling_refs() {
     # claude/skills is a path in this repo again (the personal skills): a ref
     # to it, or to a skill under it, dangles only if that path is not here.
     refs="$(git -C "$ROOT" grep -I -n -o -E "$legit|$dangling" -- . \
-                ':(exclude)docs/SPLIT.md' ':(exclude)docs/PROJECT_LOG.md' ':(exclude)docs/log.jsonl' \
+                ':(exclude)docs/archive' ':(exclude)docs/PROJECT_LOG.md' \
             | grep -vE ":[0-9]+:($legit)\$" \
             | while IFS= read -r ref; do
                   path="${ref#*:*:}"
