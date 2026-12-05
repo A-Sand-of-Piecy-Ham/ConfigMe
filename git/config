@@ -51,3 +51,14 @@
 	# Side-by-side diff in the terminal, with image support. Not the default
 	# difftool: it only works when the terminal is kitty.
 	kdiff = difftool --no-symlinks --dir-diff --tool=kitty
+# HTTPS auth to GitHub answered by gh's stored token, so a pull or push on an
+# https:// remote never prompts for a username. Bare `gh` rather than the
+# absolute path `gh auth setup-git` writes, so this shared config also works on
+# Windows; there Git for Windows' system-level credential manager is asked
+# first. If gh is missing or logged out, git falls through to the prompt
+# (./install.sh --doctor reports it). Chosen over url.insteadOf=ssh, which would
+# also reroute every plugin manager's clone through the SSH key and port 22.
+[credential "https://github.com"]
+	helper = !gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = !gh auth git-credential
