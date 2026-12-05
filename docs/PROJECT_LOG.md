@@ -25,6 +25,11 @@ first within each section.
 
 ## Done
 
+- 2026-12-05: nvim: <Leader>yi and right-click 'Copy image' put an image
+  file on the clipboard as image data (copy_image.lua). Tested on WSL
+  headless: <cfile> resolution, the copy (read back 1950x750 from the
+  Windows clipboard) and the menu entry's enable/disable. Not tested:
+  neo-tree node, macOS, Wayland, X11, native Windows.
 - 2026-12-05: the split's frame retired (see Decisions); `AGENTS.md`
   rewritten for ordinary branch-and-PR work.
 - 2026-12-05: `git/config` hands GitHub HTTPS auth to `gh`; `--doctor`

@@ -104,3 +104,6 @@ do
     }
   end
 end
+
+-- The provider above is text-only; images go through their own command.
+require("copy_image").setup()

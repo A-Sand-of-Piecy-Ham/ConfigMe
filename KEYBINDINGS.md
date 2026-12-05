@@ -167,6 +167,7 @@ documented upstream.
 | `<Leader>lp` | Live preview: start (HTML/CSS/JS, opens a browser) |
 | `<Leader>lP` | Live preview: stop |
 | `<Leader>gv` | Diffview (which-key group) |
+| `<Leader>yi` | Copy the image under the cursor to the clipboard as image data (neo-tree node, an open image buffer, or a path in the text), ready to paste into a browser or document. Also **right-click → Copy image**, enabled only over an image. WSL/Windows, macOS (PNG/JPEG), Wayland, X11 |
 | `+` / `-` / `=` | In an image buffer: zoom in, zoom out, reset. Overrides `+`, `-` and `=` there, which do nothing useful in an image |
 
 All of the above carry a `desc`, so which-key lists them when you hold the
