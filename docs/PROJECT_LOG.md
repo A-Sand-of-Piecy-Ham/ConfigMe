@@ -25,6 +25,10 @@ first within each section.
 
 ## Done
 
+- 2026-12-11: claude-mlrun box: claude/rules/mlrun.md linked into
+  ~/.claude/rules (heavy jobs under mlrun after the 2026-12-11 WSL OOM);
+  AdaptiveDesign may change this repo as part of itself; links_made test
+  updated for AD's managed CLAUDE.md block
 - 2026-12-05: nvim: <Leader>yi and right-click 'Copy image' put an image
   file on the clipboard as image data (copy_image.lua). Tested on WSL
   headless: <cfile> resolution, the copy (read back 1950x750 from the

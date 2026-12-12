@@ -55,6 +55,11 @@ feature on, `install.sh` clones it beside this checkout
 which links `~/.claude` and the Claude hooks in `~/.local/bin`. It takes
 no options: AdaptiveDesign installs all of itself or nothing.
 
+One rule about this machine is kept here too, in `claude/rules/mlrun.md`:
+heavy jobs run under `mlrun` (from the devtools repo), so a job that runs
+out of memory is killed alone instead of taking WSL down. Its box is
+`claude-mlrun`, and it is linked and unlinked like the skills below.
+
 Three personal skills are kept here instead, in `claude/skills/`:
 `calendar-check`, `todo-capture` and `dotfiles-change`. After
 AdaptiveDesign's installer, `install.sh` links each one whose `claude-*` box

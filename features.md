@@ -13,8 +13,8 @@ A feature that is off is left out everywhere: `./install.sh` stops linking its
 config, `--deps` and `--install-deps` stop asking for its system packages, the
 doctor stops checking for it, Mason stops installing its tools, and its Neovim
 plugins are disabled. Switching one off does **not** uninstall or unlink
-anything already installed, with one exception: a `claude-*` skill box that is
-turned off has its link in `~/.claude/skills` removed on the next install.
+anything already installed, with one exception: a `claude-*` skill or rule box
+that is turned off has its link in `~/.claude` removed on the next install.
 
 After changing a box, restart Neovim and re-run `./install.sh --deps`.
 
@@ -35,6 +35,7 @@ packages/manual.md.
 - [x] claude-calendar -- the calendar-check skill, kept in claude/skills here and linked into ~/.claude/skills by install.sh. Needs claude
 - [x] claude-ticktick -- the TickTick task-filing skill (todo-capture), kept in claude/skills here and linked into ~/.claude/skills by install.sh. Needs claude
 - [x] claude-dotfiles -- the skill for editing this repo (dotfiles-change), kept in claude/skills here and linked into ~/.claude/skills by install.sh. Needs claude
+- [x] claude-mlrun -- the rule that heavy jobs (models, large arrays) run under mlrun from the devtools repo, so an overshoot kills the job and not WSL; kept in claude/rules here and linked into ~/.claude/rules by install.sh. Needs claude
 - [ ] kitty -- kitty's config and CRLF paste filter; on WSL also the hardware-GL launcher, Start Menu entry, kitty/kitten on PATH and Windows toast notifications
 - [ ] ghostty -- Ghostty's config (macOS and Linux)
 - [ ] wezterm -- WezTerm's config; on WSL it belongs to the Windows side and is linked by install.ps1

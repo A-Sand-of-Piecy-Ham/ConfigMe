@@ -31,7 +31,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REAL_HOME="$HOME"
 
 SUITES=(delegate removed)
-SUITE_delegate=(links_made feature_off_skips skill_link_made skill_link_removed
+SUITE_delegate=(links_made feature_off_skips skill_link_made rule_link_made skill_link_removed
                 old_include_link_replaced foreign_skill_kept second_run_unchanged
                 doctor_skill_links missing_clone_reported check_delegates
                 check_fails_unlinked other_bin_links_kept)
@@ -40,7 +40,7 @@ SUITE_removed=(moved_paths_gone no_dangling_refs readme_names_dependency delegat
 # The boxes M1 adds to features.md. Listed here as well so that a scratch
 # features file turns them off before features.md has them: a box missing
 # from both files counts as on.
-NEW_BOXES=(claude-calendar claude-ticktick claude-dotfiles)
+NEW_BOXES=(claude-calendar claude-ticktick claude-dotfiles claude-mlrun)
 
 AD_URL="github.com/A-Sand-of-Piecy-Ham/AdaptiveDesign"
 # Spelt in two parts so that no_dangling_refs never finds this file.
@@ -213,8 +213,12 @@ t_links_made() {
     h="$(new_home)"; f="$CASE_DIR/features.md"; ad="$(ad_copy)" || return 1
     write_features "$f" claude
     install_ok "$h" "$f" "$ad" || return 1
-    resolves_into "$h/.claude/CLAUDE.md" "$ad" \
-        || { fail "~/.claude/CLAUDE.md resolves to '$(readlink -f "$h/.claude/CLAUDE.md")', not into $ad"; show_output; }
+    # AdaptiveDesign writes ~/.claude/CLAUDE.md as a real file with a managed
+    # block that imports its core, and links the rules (since 2026-12-01).
+    grep -q '^@adaptive-design/core/CLAUDE.md' "$h/.claude/CLAUDE.md" 2>/dev/null \
+        || { fail "~/.claude/CLAUDE.md has no import of adaptive-design/core/CLAUDE.md"; show_output; return 1; }
+    resolves_into "$(ls -d "$h"/.claude/rules/*.md | head -1)" "$ad" \
+        || { fail "~/.claude/rules holds no rule linked into $ad"; show_output; }
 }
 
 t_feature_off_skips() {
@@ -262,6 +266,25 @@ t_skill_link_made() {
     [ -L "$link" ] && [ "$(readlink -f "$link")" = "$(readlink -f "$ROOT/claude/skills/calendar-check")" ] \
         || { fail "claude-calendar on, yet ~/$SKILLS_DIR/calendar-check does not resolve to $ROOT/claude/skills/calendar-check"; show_output; return 1; }
     [ -f "$link/SKILL.md" ] || fail "~/$SKILLS_DIR/calendar-check/SKILL.md is not there"
+}
+
+# The machine's rule goes beside AdaptiveDesign's in ~/.claude/rules, which
+# AdaptiveDesign's installer makes a real directory and whose foreign links
+# it leaves alone.
+t_rule_link_made() {
+    local h f ad link
+    h="$(new_home)"; ad="$(ad_copy)" || return 1
+    f="$CASE_DIR/features-on.md"; write_features "$f" claude claude-mlrun
+    install_ok "$h" "$f" "$ad" || return 1
+    link="$h/.claude/rules/mlrun.md"
+    [ -L "$link" ] && [ "$(readlink -f "$link")" = "$(readlink -f "$ROOT/claude/rules/mlrun.md")" ] \
+        || { fail "claude-mlrun on, yet ~/.claude/rules/mlrun.md does not resolve to $ROOT/claude/rules/mlrun.md"; show_output; return 1; }
+    [ -n "$(find "$h/.claude/rules" -maxdepth 1 -name '*.md' ! -name mlrun.md)" ] \
+        || { fail "AdaptiveDesign's rules are missing beside mlrun.md"; show_output; return 1; }
+    f="$CASE_DIR/features-off.md"; write_features "$f" claude
+    install_ok "$h" "$f" "$ad" || return 1
+    [ ! -e "$link" ] && [ ! -L "$link" ] \
+        || { fail "claude-mlrun turned off, yet ~/.claude/rules/mlrun.md is still there"; show_output; }
 }
 
 t_skill_link_removed() {
