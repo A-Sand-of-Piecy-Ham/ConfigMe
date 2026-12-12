@@ -1,6 +1,8 @@
 [user]
 	name = Max Wanger
-	email = maxwamger@gmail.com
+	# GitHub's noreply address keeps the personal address out of public
+	# commit history (owner, 2026-12-12); --doctor warns if it changes.
+	email = 44851811+A-Sand-of-Piecy-Ham@users.noreply.github.com
 	signingkey = ~/.ssh/id_ed25519.pub
 [gpg]
 	format = ssh

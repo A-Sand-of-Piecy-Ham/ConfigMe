@@ -347,6 +347,15 @@ doctor() {
 
     echo "==> commands"
     check_cmd git    "everything" yes "./install.sh --install-deps"
+    # A personal address in user.email is published with every commit pushed
+    # to a public repo; GitHub's noreply address is the intended identity.
+    local git_email
+    git_email="$(git config --global user.email 2>/dev/null || true)"
+    case "$git_email" in
+        *@users.noreply.github.com) ok "git user.email is GitHub noreply" ;;
+        *) warn "git user.email is '${git_email:-unset}', not a GitHub noreply address -- it is published in public commits"
+           fix "set user.email in git/config to <id>+<login>@users.noreply.github.com" ;;
+    esac
     # git/config hands GitHub HTTPS auth to gh. Without a logged-in gh that
     # fails silently back to a username prompt on every https:// remote.
     if ! command -v gh >/dev/null 2>&1; then
