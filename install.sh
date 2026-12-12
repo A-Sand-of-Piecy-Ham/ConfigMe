@@ -197,11 +197,16 @@ fix2() { printf '           %s\n' "$1"; }
 AD_DIR="${ADAPTIVE_DESIGN_DIR:-$(dirname "$DOTFILES")/AdaptiveDesign}"
 AD_URL="https://github.com/A-Sand-of-Piecy-Ham/AdaptiveDesign"
 
-# The owner's personal skills are kept here, in claude/skills/, and linked by
-# ConfigMe itself; AdaptiveDesign used to carry them as "includes" and no longer
-# does. One <box>:<skill> pair per claude-<name> box in features.md.
-CLAUDE_SKILLS=(claude-calendar:calendar-check claude-ticktick:todo-capture claude-dotfiles:dotfiles-change)
-CLAUDE_SKILLS_DIR="$HOME/.claude/skills"
+# The owner's personal skills and this machine's rules are kept here, in
+# claude/skills/ and claude/rules/, and linked by ConfigMe itself;
+# AdaptiveDesign used to carry the skills as "includes" and no longer does.
+# One <box>:<path> pair per claude-<name> box in features.md, <path> taken
+# under claude/ here and under ~/.claude there. A rule here is about this
+# machine (its memory, its GPU); rules about working with Claude live in
+# AdaptiveDesign.
+CLAUDE_LINKS=(claude-calendar:skills/calendar-check claude-ticktick:skills/todo-capture
+              claude-dotfiles:skills/dotfiles-change claude-mlrun:rules/mlrun.md)
+CLAUDE_HOME="$HOME/.claude"
 
 # _link_points_into <link> <dir>: the link's own target (not followed further)
 # is <dir> or lies under it. <dir> is compared both as given and as its
@@ -243,25 +248,27 @@ claude_skill_state() {
 # and reported when it stands in the way of a box that is on. A second run with
 # the same boxes changes nothing.
 claude_skill_links() {
-    local pair box skill dst src state
-    if [ -L "$CLAUDE_SKILLS_DIR" ]; then
-        # Linking into it would write into wherever it points.
-        bad "$CLAUDE_SKILLS_DIR is a link, not a directory -- the personal skills were not linked"
-        fix "./install.sh again once AdaptiveDesign's installer has made it a directory"
-        return 0
-    fi
-    for pair in "${CLAUDE_SKILLS[@]}"; do
-        box="${pair%%:*}"; skill="${pair#*:}"
-        dst="$CLAUDE_SKILLS_DIR/$skill"; src="$DOTFILES/claude/skills/$skill"
+    local pair box item dst src state d
+    for d in "$CLAUDE_HOME/skills" "$CLAUDE_HOME/rules"; do
+        if [ -L "$d" ]; then
+            # Linking into it would write into wherever it points.
+            bad "$d is a link, not a directory -- the personal skills and rules were not linked"
+            fix "./install.sh again once AdaptiveDesign's installer has made it a directory"
+            return 0
+        fi
+    done
+    for pair in "${CLAUDE_LINKS[@]}"; do
+        box="${pair%%:*}"; item="${pair#*:}"
+        dst="$CLAUDE_HOME/$item"; src="$DOTFILES/claude/$item"
         state="$(claude_skill_state "$dst" "$src")"
         if feature_on "$box"; then
             case "$state" in
                 current) ;;
                 foreign)
-                    warn "$dst is not a link into ConfigMe -- left alone, so the $skill skill is not this repo's"
+                    warn "$dst is not a link into ConfigMe -- left alone, so $item is not this repo's"
                     fix "move it aside, then ./install.sh" ;;
                 *)
-                    mkdir -p "$CLAUDE_SKILLS_DIR"
+                    mkdir -p "${dst%/*}"
                     ln -sfn "$src" "$dst"
                     echo "  linked $dst" ;;
             esac
@@ -278,17 +285,17 @@ claude_skill_links() {
 
 # The doctor's view of the same links: one ok or bad line per skill.
 claude_skill_doctor() {
-    local pair box skill dst src short
-    for pair in "${CLAUDE_SKILLS[@]}"; do
-        box="${pair%%:*}"; skill="${pair#*:}"
-        dst="$CLAUDE_SKILLS_DIR/$skill"; src="$DOTFILES/claude/skills/$skill"
-        short="~/.claude/skills/$skill"
+    local pair box item dst src short
+    for pair in "${CLAUDE_LINKS[@]}"; do
+        box="${pair%%:*}"; item="${pair#*:}"
+        dst="$CLAUDE_HOME/$item"; src="$DOTFILES/claude/$item"
+        short="~/.claude/$item"
         if feature_on "$box"; then
             case "$(claude_skill_state "$dst" "$src")" in
-                current) ok "$short -> claude/skills/$skill" ;;
+                current) ok "$short -> claude/$item" ;;
                 absent)  bad "$short missing -- $box is on"; fix "./install.sh" ;;
                 foreign) bad "$short is not a link into ConfigMe -- $box is on"; fix "move it aside, then ./install.sh" ;;
-                *)       bad "$short is a link to $(readlink -- "$dst"), not claude/skills/$skill"; fix "./install.sh" ;;
+                *)       bad "$short is a link to $(readlink -- "$dst"), not claude/$item"; fix "./install.sh" ;;
             esac
         else
             case "$(claude_skill_state "$dst" "$src")" in
@@ -701,6 +708,12 @@ doctor() {
             fix "./install.sh   (clones $AD_URL there; ADAPTIVE_DESIGN_DIR moves it)"
         fi
         claude_skill_doctor
+        # The mlrun rule sends every heavy job through mlrun; without it on
+        # PATH the rule names a tool that is not there.
+        if feature_on claude-mlrun && ! command -v mlrun >/dev/null 2>&1; then
+            bad "mlrun not on PATH -- the claude-mlrun rule tells agents to use it"
+            fix "clone A-Sand-of-Piecy-Ham/devtools and run its ./install.sh"
+        fi
         if command -v github-mcp >/dev/null 2>&1; then
             gh auth status >/dev/null 2>&1 && ok "github-mcp (gh authenticated)" \
                                            || bad "github-mcp present but gh not logged in"

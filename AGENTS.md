@@ -43,12 +43,17 @@ log are in `docs/archive/` for history only, and nothing there is live.
   installer for real.
 - **The Claude configuration is not here.** Rules, skills and hooks live
   in AdaptiveDesign, and `~/.claude` links into that checkout. A change to
-  one of them is made there, as an outside (`E`) contribution under that
-  repo's rules. The exception is the three personal skills in
-  `claude/skills/` (`calendar-check`, `todo-capture`, `dotfiles-change`):
-  they are this repo's, and `install.sh` links each into `~/.claude/skills`
-  while its `claude-*` box is on. AdaptiveDesign's installer is called with
-  no options.
+  one of them is made there, under that repo's rules. The exceptions are
+  the three personal skills in `claude/skills/` (`calendar-check`,
+  `todo-capture`, `dotfiles-change`) and this machine's rule in
+  `claude/rules/mlrun.md`: they are this repo's, and `install.sh` links
+  each into `~/.claude` while its `claude-*` box is on. AdaptiveDesign's
+  installer is called with no options.
+- **AdaptiveDesign treats this repo as part of itself** (the owner,
+  2026-12-11). An AdaptiveDesign session may change ConfigMe as freely as
+  AdaptiveDesign: no prior discussion and no `E` trailer, either way
+  between the two repos. Changes still land by the route above, and the
+  installer rule above still holds.
 - **The installer's interface is shared with AdaptiveDesign.** Its flags,
   the environment variables `CONFIGME_FEATURES`, `ADAPTIVE_DESIGN_DIR` and
   `CONFIGME_NO_CLONE`, and the feature box names are what the tests and
