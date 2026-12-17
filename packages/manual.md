@@ -242,7 +242,7 @@ Registered in `~/.claude.json`, which cannot be symlinked into this repo: it
 also holds per-project session state that changes constantly. Recorded here so
 the set is reproducible on a new machine.
 
-Currently registered: `context7`, `chrome-devtools`, `github`.
+Currently registered: `context7`, `chrome-devtools`.
 
 `filesystem` and `sequential-thinking` were removed on 2026-11-10. Neither had
 been called in 33 saved sessions. `filesystem` duplicated the built-in file
@@ -256,7 +256,11 @@ rather than returning the whole page -- and it launched through `uvx`, spinning
 a Python environment per call. `memory` had never written a store file, and its
 ground is covered by auto memory and AdaptiveDesign's always-loaded rules.
 
-### github
+### github (optional, off by default)
+
+Agents use the `gh` command. The server was turned off on 2026-12-16: no
+session had called it in 30 days, and its tool names and instructions cost
+every session about 900 tokens at the start. To turn it on:
 
 ```bash
 claude mcp add github -s user -- ~/.local/bin/github-mcp

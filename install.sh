@@ -723,11 +723,14 @@ doctor() {
             bad "mlrun not on PATH -- the claude-mlrun rule tells agents to use it"
             fix "clone A-Sand-of-Piecy-Ham/devtools and run its ./install.sh"
         fi
-        if command -v github-mcp >/dev/null 2>&1; then
+        # The GitHub server is optional and off by default (packages/manual.md).
+        if ! grep -q github-mcp "$HOME/.claude.json" 2>/dev/null; then
+            :
+        elif command -v github-mcp >/dev/null 2>&1; then
             gh auth status >/dev/null 2>&1 && ok "github-mcp (gh authenticated)" \
                                            || bad "github-mcp present but gh not logged in"
         else
-            warn "github-mcp missing -- GitHub MCP server unavailable"
+            warn "github-mcp missing -- the configured GitHub MCP server cannot start"
             fix "./install.sh   (links bin/github-mcp)"
         fi
 
