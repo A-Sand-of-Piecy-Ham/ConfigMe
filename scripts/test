@@ -457,8 +457,10 @@ t_other_bin_links_kept() {
 
 t_moved_paths_gone() {
     local left ad clash
-    # claude/skills/ came back: the personal skills, which this repo links itself.
-    left="$(git -C "$ROOT" ls-files -- claude github-templates ':(exclude)claude/skills' | head -5)"
+    # claude/skills/ and claude/rules/ came back: the personal skills and the
+    # machine's rules, which this repo links itself.
+    left="$(git -C "$ROOT" ls-files -- claude github-templates ':(exclude)claude/skills' \
+                ':(exclude)claude/rules' | head -5)"
     [ -z "$left" ] || { fail "still tracked, e.g.:" "$left"; return 1; }
     ad="$(ad_copy)" || return 1
     [ -d "$ad/core/bin" ] || { fail "$ad has no core/bin, so what moved cannot be told"; return 1; }
@@ -471,19 +473,19 @@ t_no_dangling_refs() {
     # The patterns are assembled so that this file does not match them.
     local c=claude t="github-""templates/" refs
     local legit="[.]local/bin/$c-|core/bin/$c-|[.]$c/(skills|rules)"
-    local dangling="$c/skills(/[a-z0-9-]+)?|$c/rules|$t|bin/$c-"
+    local dangling="$c/skills(/[a-z0-9-]+)?|$c/rules(/[a-z0-9.-]+)?|$t|bin/$c-"
     local ref path
     # Installed locations (the skills and rules folders under ~/.claude, the
     # hooks in ~/.local/bin) and AdaptiveDesign's own paths are not dangling. Listing them in the same
     # expression makes grep -o take them whole where they start earlier.
-    # claude/skills is a path in this repo again (the personal skills): a ref
-    # to it, or to a skill under it, dangles only if that path is not here.
+    # claude/skills and claude/rules are paths in this repo again: a ref to
+    # one, or to something under it, dangles only if that path is not here.
     refs="$(git -C "$ROOT" grep -I -n -o -E "$legit|$dangling" -- . \
                 ':(exclude)docs/archive' ':(exclude)docs/PROJECT_LOG.md' \
             | grep -vE ":[0-9]+:($legit)\$" \
             | while IFS= read -r ref; do
                   path="${ref#*:*:}"
-                  case "$path" in "$c/skills"*) [ -e "$ROOT/$path" ] && continue ;; esac
+                  case "$path" in "$c/skills"*|"$c/rules"*) [ -e "$ROOT/$path" ] && continue ;; esac
                   printf '%s\n' "$ref"
               done || true)"
     [ -z "$refs" ] || fail "$(printf '%s\n' "$refs" | wc -l) dangling refs, e.g.:" "$(printf '%s\n' "$refs" | head -10)"
