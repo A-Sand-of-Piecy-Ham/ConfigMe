@@ -1,5 +1,12 @@
-# Applies to every host. Anything host-specific belongs in ~/.ssh/config.local,
-# which is machine-local and not tracked here -- see the Include below.
+# Machine-local settings come first. ssh keeps the first value it reads for
+# each keyword, and Include is read where it appears, so a host block in
+# ~/.ssh/config.local overrides the `Host *` defaults below (the phone's
+# block shortens ControlPersist this way). A missing file is skipped. Put
+# host blocks with real hostnames, users, or keys there rather than in the
+# repo.
+Include ~/.ssh/config.local
+
+# Applies to every host, unless config.local set the keyword first.
 Host *
     # Reuse one TCP connection for every session to the same host. The terminal
     # boots into tmux, so opening several remote windows means several ssh
@@ -16,9 +23,3 @@ Host *
     # identical to a slow one, and the session is recoverable either way.
     ServerAliveInterval 30
     ServerAliveCountMax 3
-
-# Machine-local overrides. Include is read where it appears and the first value
-# for a keyword wins, so this sits at the end: settings above are defaults that
-# a local entry can override only if it appears before them. Put host blocks
-# with real hostnames, users, or keys here rather than in the repo.
-Include ~/.ssh/config.local

@@ -29,12 +29,16 @@ With no SSH session for 30 minutes (`IDLE_MIN` in the phone's
 `~/.config/phone-bridge/config`) the bridge stops sshd and releases the
 wake lock. So:
 
-- A long job on the phone needs an SSH session open for its whole length
-  (run it in the foreground, or keep a `ssh phone` window open), or it
-  may outlive the bridge, which is fine, but you will not reach it again.
-- ConfigMe's `ControlPersist 10m` keeps a shared connection, which the phone
-  counts as a session, up to 10 minutes after the last command. When done,
-  `ssh -O exit phone` lets idle-off start counting.
+- A long job on the phone: start it with `ssh phone phone-bridge hold
+  <minutes>` sized to the job, so the bridge stays on with no session open.
+  Otherwise it may outlive the bridge, and you will not reach it again.
+- With no session open and the battery at 15% or below, unplugged, the
+  bridge turns off at once, hold or not.
+- The `Host phone` block sets `ControlPersist 1m`; the phone counts that
+  shared connection as a session until it closes. `ssh -O exit phone`
+  closes it at once.
+- sshd accepts logins only from Tailscale's ranges. Reach the phone by
+  its Tailscale name, never a LAN address.
 - `ssh phone phone-bridge off` ends every session, yours included, so make
   it the last command. Only when the owner asks.
 

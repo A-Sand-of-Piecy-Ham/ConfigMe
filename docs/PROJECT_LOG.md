@@ -7,6 +7,7 @@ first within each section.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-18 | ~/.ssh/config reads config.local before its Host * defaults | At the end, the Include could never override anything (ssh keeps the first value), though its comment said local entries could. The phone's Host block needs ControlPersist 1m, since the phone counts the master connection as a session. Any existing config.local block now overrides Host * for its keywords. |
 | 2026-12-18 | New feature box claude-phone (installer interface shared with AdaptiveDesign), on by default | Owner agreed 2026-12-18 to keep the phone-bridge skill here as a personal skill rather than in AdaptiveDesign core, which ships to every AD user |
 | 2026-11-11 | History rewritten, on the owner's word: an employer email address on twenty commits and in two old versions of `git/config` became the personal one, and `claude/memory/dotfiles.md` is gone from every commit | It named employer-internal projects, and this repo is public. Every commit id changed: an id quoted in a doc before this date is the old one, so find the commit by its subject. GitHub still serves the old commits through the refs of PRs #1 and #2 until its support removes them |
 | 2026-11-11 | The tests drive the installer under `env -i` in scratch homes, with shims that block downloads and `sudo`, and install AdaptiveDesign from a local clone, never from GitHub | Nothing a test does may reach the real home or the network. The GitHub clone path is left to the owner (TODO below) |
