@@ -34,13 +34,13 @@ SUITES=(delegate removed)
 SUITE_delegate=(links_made feature_off_skips skill_link_made rule_link_made skill_link_removed
                 old_include_link_replaced foreign_skill_kept second_run_unchanged
                 doctor_skill_links missing_clone_reported check_delegates
-                check_fails_unlinked other_bin_links_kept)
+                check_fails_unlinked other_bin_links_kept phone_skill_link_made)
 SUITE_removed=(moved_paths_gone no_dangling_refs readme_names_dependency delegate_still_passes)
 
 # The boxes M1 adds to features.md. Listed here as well so that a scratch
 # features file turns them off before features.md has them: a box missing
 # from both files counts as on.
-NEW_BOXES=(claude-calendar claude-ticktick claude-dotfiles claude-mlrun)
+NEW_BOXES=(claude-calendar claude-ticktick claude-dotfiles claude-mlrun claude-phone)
 
 AD_URL="github.com/A-Sand-of-Piecy-Ham/AdaptiveDesign"
 # Spelt in two parts so that no_dangling_refs never finds this file.
@@ -285,6 +285,17 @@ t_rule_link_made() {
     install_ok "$h" "$f" "$ad" || return 1
     [ ! -e "$link" ] && [ ! -L "$link" ] \
         || { fail "claude-mlrun turned off, yet ~/.claude/rules/mlrun.md is still there"; show_output; }
+}
+
+t_phone_skill_link_made() {
+    local h f ad link
+    h="$(new_home)"; ad="$(ad_copy)" || return 1
+    f="$CASE_DIR/features-on.md"; write_features "$f" claude claude-phone
+    install_ok "$h" "$f" "$ad" || return 1
+    link="$h/$SKILLS_DIR/phone-bridge"
+    [ -L "$link" ] && [ "$(readlink -f "$link")" = "$(readlink -f "$ROOT/claude/skills/phone-bridge")" ] \
+        || { fail "claude-phone on, yet ~/$SKILLS_DIR/phone-bridge does not resolve to $ROOT/claude/skills/phone-bridge"; show_output; return 1; }
+    [ -f "$link/SKILL.md" ] || fail "~/$SKILLS_DIR/phone-bridge/SKILL.md is not there"
 }
 
 t_skill_link_removed() {

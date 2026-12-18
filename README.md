@@ -19,6 +19,7 @@ failing on it, and keeps one checkout authoritative when a machine has two.
 | Ccache | Compiler cache configuration |
 | Claude Code | `CLAUDE.md`, always-loaded rules, skills and hooks, from [AdaptiveDesign](#claude-code-adaptivedesign) |
 | `bin/` | Small helpers the configs call -- tmux session attach, kitty/nvim glue |
+| Phone | `ssh phone` into the Android phone's Termux, from [termux-config](#the-phone-termux-config) |
 
 ## Install
 
@@ -60,8 +61,8 @@ heavy jobs run under `mlrun` (from the devtools repo), so a job that runs
 out of memory is killed alone instead of taking WSL down. Its box is
 `claude-mlrun`, and it is linked and unlinked like the skills below.
 
-Three personal skills are kept here instead, in `claude/skills/`:
-`calendar-check`, `todo-capture` and `dotfiles-change`. After
+Four personal skills are kept here instead, in `claude/skills/`:
+`calendar-check`, `todo-capture`, `dotfiles-change` and `phone-bridge`. After
 AdaptiveDesign's installer, `install.sh` links each one whose `claude-*` box
 is on in features.md to `~/.claude/skills/<skill>`, and removes the link of
 each one that is off. It only ever replaces or removes a link into this
@@ -75,7 +76,17 @@ own check in its claude section, followed by one line per personal skill.
   reported, and the rest of the install carries on.
 
 Edit the Claude configuration in the AdaptiveDesign checkout, not here; the
-three personal skills are the exception, edited in `claude/skills/`.
+four personal skills are the exception, edited in `claude/skills/`.
+
+## The phone: termux-config
+
+The Android phone's Termux setup lives in its own repo,
+[termux-config](https://github.com/A-Sand-of-Piecy-Ham/termux-config) (private),
+installed on the phone, not here. Its **phone bridge** is a widget button
+that runs sshd on the phone until 30 idle minutes pass, so the PC can
+`ssh phone` over Tailscale. The PC side is a `Host phone` block in
+`~/.ssh/config.local`, from that repo's `ssh/phone-host.example`, and the
+`phone-bridge` skill above (box `claude-phone`) tells Claude how to use it.
 
 ## Checking a machine
 

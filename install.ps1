@@ -359,6 +359,7 @@ if (Test-Feature 'claude') {
     $claudeSkills = [ordered]@{
         'claude-calendar' = 'calendar-check'
         'claude-ticktick' = 'todo-capture'
+        'claude-phone' = 'phone-bridge'
         'claude-dotfiles' = 'dotfiles-change'
     }
     $skillsItem = Get-Item -LiteralPath $skillsDir -Force -ErrorAction SilentlyContinue
