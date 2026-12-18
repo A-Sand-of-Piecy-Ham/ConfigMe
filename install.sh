@@ -205,7 +205,8 @@ AD_URL="https://github.com/A-Sand-of-Piecy-Ham/AdaptiveDesign"
 # machine (its memory, its GPU); rules about working with Claude live in
 # AdaptiveDesign.
 CLAUDE_LINKS=(claude-calendar:skills/calendar-check claude-ticktick:skills/todo-capture
-              claude-dotfiles:skills/dotfiles-change claude-mlrun:rules/mlrun.md)
+              claude-dotfiles:skills/dotfiles-change claude-mlrun:rules/mlrun.md
+              claude-phone:skills/phone-bridge)
 CLAUDE_HOME="$HOME/.claude"
 
 # _link_points_into <link> <dir>: the link's own target (not followed further)

@@ -36,6 +36,7 @@ packages/manual.md.
 - [x] claude-ticktick -- the TickTick task-filing skill (todo-capture), kept in claude/skills here and linked into ~/.claude/skills by install.sh. Needs claude
 - [x] claude-dotfiles -- the skill for editing this repo (dotfiles-change), kept in claude/skills here and linked into ~/.claude/skills by install.sh. Needs claude
 - [x] claude-mlrun -- the rule that heavy jobs (models, large arrays) run under mlrun from the devtools repo, so an overshoot kills the job and not WSL; kept in claude/rules here and linked into ~/.claude/rules by install.sh. Needs claude
+- [x] claude-phone -- the skill for reaching the phone through the phone bridge (phone-bridge): ssh phone, adb through Termux, the widget toggle and idle auto-off; kept in claude/skills here and linked into ~/.claude/skills by install.sh. Needs claude
 - [ ] kitty -- kitty's config and CRLF paste filter; on WSL also the hardware-GL launcher, Start Menu entry, kitty/kitten on PATH and Windows toast notifications
 - [ ] ghostty -- Ghostty's config (macOS and Linux)
 - [ ] wezterm -- WezTerm's config; on WSL it belongs to the Windows side and is linked by install.ps1

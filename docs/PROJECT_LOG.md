@@ -7,6 +7,7 @@ first within each section.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-18 | New feature box claude-phone (installer interface shared with AdaptiveDesign), on by default | Owner agreed 2026-12-18 to keep the phone-bridge skill here as a personal skill rather than in AdaptiveDesign core, which ships to every AD user |
 | 2026-11-11 | History rewritten, on the owner's word: an employer email address on twenty commits and in two old versions of `git/config` became the personal one, and `claude/memory/dotfiles.md` is gone from every commit | It named employer-internal projects, and this repo is public. Every commit id changed: an id quoted in a doc before this date is the old one, so find the commit by its subject. GitHub still serves the old commits through the refs of PRs #1 and #2 until its support removes them |
 | 2026-11-11 | The tests drive the installer under `env -i` in scratch homes, with shims that block downloads and `sudo`, and install AdaptiveDesign from a local clone, never from GitHub | Nothing a test does may reach the real home or the network. The GitHub clone path is left to the owner (TODO below) |
 | 2026-12-05 | The split's frame is retired: `frame/split` deleted, `scripts/check` removed, `SPLIT.md`, `frame.toml` and the frame's row log moved to [archive/](archive/); `scripts/test` stays as the installer's regression suite; changes land by feature branch and PR to `main` | The frame finished at Checkpoint C on 2026-11-11 and everything on `frame/split` was merged, but `AGENTS.md` still sent agents to that branch |
@@ -25,6 +26,10 @@ first within each section.
 
 ## Done
 
+- 2026-12-18: phone-bridge skill and claude-phone box:
+  claude/skills/phone-bridge (ssh phone, adb via Termux, widget toggle,
+  idle auto-off) linked by install.sh/install.ps1; README links
+  termux-config; phone_skill_link_made test
 - 2026-12-11: claude-mlrun box: claude/rules/mlrun.md linked into
   ~/.claude/rules (heavy jobs under mlrun after the 2026-12-11 WSL OOM);
   AdaptiveDesign may change this repo as part of itself; links_made test
