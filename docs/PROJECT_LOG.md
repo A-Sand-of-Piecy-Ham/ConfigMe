@@ -25,6 +25,9 @@ first within each section.
 
 ## Done
 
+- 2026-12-22: `windows/register-rc-task.ps1` starts Remote Control in WSL
+  at Windows logon. A headless launch was checked; the task has not yet
+  been seen to run across a real logon.
 - 2026-12-11: claude-mlrun box: claude/rules/mlrun.md linked into
   ~/.claude/rules (heavy jobs under mlrun after the 2026-12-11 WSL OOM);
   AdaptiveDesign may change this repo as part of itself; links_made test

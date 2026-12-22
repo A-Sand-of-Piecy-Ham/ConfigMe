@@ -54,6 +54,18 @@ PowerShell 5.1's `New-Item -ItemType SymbolicLink` omits the
 privilege error on a machine that in fact has the privilege. The installer
 P/Invokes `CreateSymbolicLinkW` directly instead.
 
+## Remote Control in WSL
+
+Remote Control started on Windows serves Windows only. To reach the WSL
+setup from claude.ai/code or the mobile app, register a logon task once:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\register-rc-task.ps1
+```
+
+It is separate from `install.ps1`; its parameters and removal are in the
+script's header.
+
 ## Two checkouts
 
 The WSL checkout is the source of truth and the Windows checkout is a read-only
