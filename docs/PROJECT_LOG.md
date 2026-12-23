@@ -25,6 +25,9 @@ first within each section.
 
 ## Done
 
+- 2026-12-23: `windows/register-rc-task.ps1` registers one task per project
+  (`-Directory`, `-Name`, `-OnDemand`), because one Remote Control server
+  serves one folder.
 - 2026-12-22: `windows/register-rc-task.ps1` starts Remote Control in WSL
   at Windows logon. A headless launch was checked; the task has not yet
   been seen to run across a real logon.
