@@ -63,7 +63,16 @@ setup from claude.ai/code or the mobile app, register a logon task once:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\register-rc-task.ps1
 ```
 
-It is separate from `install.ps1`; its parameters and removal are in the
+That serves one folder. For each further project, trust the folder (run
+`claude` in it once), then register a task of its own:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\register-rc-task.ps1 -Directory '~/projects/NAME' -Name eledion-NAME -OnDemand
+```
+
+A task first runs at the next logon; `Start-ScheduledTask` starts it now.
+
+The script is separate from `install.ps1`; its parameters and removal are in the
 script's header.
 
 ## Two checkouts
