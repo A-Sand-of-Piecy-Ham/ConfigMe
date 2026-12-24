@@ -25,6 +25,7 @@ first within each section.
 
 ## Done
 
+- 2026-12-23: on git older than 2.35 `install.sh` writes `~/.gitconfig` as a generated copy of `git/config` instead of a link, without the settings that git cannot read (`gpg.format = ssh` needs 2.34, `zdiff3` 2.35); below 2.34 commits are unsigned. The generated file is marked on its first line, refreshed by a rerun, and turned back into the link once git is new enough. `install.ps1` is unchanged: it includes `git/config` through a shim, so it would hit the same error on a Windows git older than 2.34, which Git for Windows rarely is.
 - 2026-12-23: `windows/register-rc-task.ps1` registers one task per project
   (`-Directory`, `-Name`, `-OnDemand`), because one Remote Control server
   serves one folder.
