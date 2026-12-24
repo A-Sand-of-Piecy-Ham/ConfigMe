@@ -858,8 +858,10 @@ git_major_minor() {
     git --version 2>/dev/null | sed -nE 's/^git version ([0-9]+)\.([0-9]+).*/\1 \2/p' | head -n1
 }
 
-# link_gitconfig: git/config uses settings that git older than 2.35 cannot
-# read: gpg.format = ssh (2.34) and merge.conflictstyle = zdiff3 (2.35). Old
+# link_gitconfig: git/config uses settings that git older than 2.36 cannot
+# read: gpg.format = ssh (2.34), merge.conflictstyle = zdiff3 (2.35) and
+# core.fsmonitor = true (2.36; before that git runs `true` as a hook and warns
+# at every command; before 2.26 it would miss changes). Old
 # git dies on the first one it meets, and a later value cannot override it, so
 # there ~/.gitconfig is a generated copy without them instead of a link. Commits
 # made there are unsigned. Newer git gets the usual link, and a rerun turns a
@@ -870,7 +872,7 @@ link_gitconfig() {
     local src="$DOTFILES/git/config" dst="$HOME/.gitconfig" mm major minor
     mm="$(git_major_minor)"
     major="${mm% *}"; minor="${mm#* }"
-    if [ -z "$mm" ] || [ "$major" -gt 2 ] || { [ "$major" -eq 2 ] && [ "$minor" -ge 35 ]; }; then
+    if [ -z "$mm" ] || [ "$major" -gt 2 ] || { [ "$major" -eq 2 ] && [ "$minor" -ge 36 ]; }; then
         # Our own generated file is replaced, not backed up as a person's.
         if [ -f "$dst" ] && [ ! -L "$dst" ] && head -n1 "$dst" | grep -qF "$GITCONFIG_MARK"; then
             rm -f "$dst"
@@ -884,9 +886,9 @@ link_gitconfig() {
     fi
     local tmp empty="" ver="$major.$minor" note
     if [ "$minor" -lt 34 ]; then
-        note="no ssh signing, no zdiff3): commits made here are unsigned"
+        note="no ssh signing, zdiff3 or fsmonitor): commits made here are unsigned"
     else
-        note="no zdiff3): commits are still signed"
+        note="no zdiff3 or fsmonitor): commits are still signed"
     fi
     tmp="$(mktemp "${TMPDIR:-/tmp}/gitconfig.XXXXXX")"
     empty="$(mktemp -d "${TMPDIR:-/tmp}/gitconfig-home.XXXXXX")"
@@ -903,7 +905,8 @@ link_gitconfig() {
         gc --unset-all tag.gpgSign 2>/dev/null || true
         gc --unset-all user.signingkey 2>/dev/null || true
     fi
-    if [ "$(gc --get merge.conflictstyle 2>/dev/null)" = zdiff3 ]; then
+    gc --unset-all core.fsmonitor 2>/dev/null || true
+    if [ "$minor" -lt 35 ] && [ "$(gc --get merge.conflictstyle 2>/dev/null)" = zdiff3 ]; then
         gc merge.conflictstyle diff3 || true
     fi
     rm -rf "$empty"
@@ -921,7 +924,7 @@ link_gitconfig() {
     # mv replaces a symlink itself, not its target.
     chmod 644 "$tmp"
     mv -f "$tmp" "$dst"
-    echo "  generated $dst for git $ver (older than 2.35 cannot read git/config)"
+    echo "  generated $dst for git $ver (older than 2.36 cannot read git/config)"
 }
 
 echo "==> git"
