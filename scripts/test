@@ -3,7 +3,7 @@
 # function per case in docs/archive/SPLIT.md, and kept as its regression suite.
 #
 #   scripts/test                 every suite
-#   scripts/test <suite>...      delegate, removed
+#   scripts/test <suite>...      delegate, removed, rc_open
 #   scripts/test <case>...       one case by name, e.g. links_made
 #
 # Prints `ok <case>` or `FAIL <case>` with indented detail lines, then
@@ -30,17 +30,18 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REAL_HOME="$HOME"
 
-SUITES=(delegate removed)
+SUITES=(delegate removed rc_open)
 SUITE_delegate=(links_made feature_off_skips skill_link_made rule_link_made skill_link_removed
                 old_include_link_replaced foreign_skill_kept second_run_unchanged
                 doctor_skill_links missing_clone_reported check_delegates
                 check_fails_unlinked other_bin_links_kept gitconfig_old_git)
 SUITE_removed=(moved_paths_gone no_dangling_refs readme_names_dependency delegate_still_passes)
+SUITE_rc_open=(rc_open_skill_linked rc_open_starts_and_stops rc_open_unclear_name rc_open_untrusted)
 
 # The boxes M1 adds to features.md. Listed here as well so that a scratch
 # features file turns them off before features.md has them: a box missing
 # from both files counts as on.
-NEW_BOXES=(claude-calendar claude-ticktick claude-dotfiles claude-mlrun)
+NEW_BOXES=(claude-calendar claude-ticktick claude-dotfiles claude-rc-open claude-mlrun)
 
 AD_URL="github.com/A-Sand-of-Piecy-Ham/AdaptiveDesign"
 # Spelt in two parts so that no_dangling_refs never finds this file.
@@ -552,6 +553,99 @@ t_delegate_still_passes() {
     "$ROOT/scripts/test" delegate >"$out" 2>&1
     rc=$?
     [ "$rc" -eq 0 ] || fail "the delegate suite failed ($rc):" "$(grep -E '^FAIL ' "$out")"
+}
+
+# ---------------------------------------------------------- suite: rc_open ---
+
+# rc_open_home <what the server prints>: a home with four projects, one of them
+# trusted, and a fake systemd. The fake systemd-run "starts" a unit by touching
+# a file and writing the server's log; it exits at once on "not trusted", as
+# the real server does. No Claude Code and no real unit is involved.
+rc_open_home() {
+    local h
+    h="$(new_home)"
+    mkdir -p "$h/projects/Alpha One" "$h/projects/beta-app" "$h/projects/beta-lib" \
+             "$h/projects/gamma" "$h/run" "$h/.local/bin"
+    printf '{"projects": {"%s": {"hasTrustDialogAccepted": true}}}\n' "$h/projects/Alpha One" >"$h/.claude.json"
+    printf '%s\n' "$1" >"$h/server-says"
+    cat >"$h/.local/bin/systemd-run" <<'EOF'
+#!/bin/sh
+echo "$*" >>"$HOME/started"
+for arg; do
+    case "$arg" in *StandardOutput=truncate:*) cat "$HOME/server-says" >"${arg#*truncate:}" ;; esac
+done
+grep -q 'not trusted' "$HOME/server-says" || touch "$HOME/unit-on"
+EOF
+    cat >"$h/.local/bin/systemctl" <<'EOF'
+#!/bin/sh
+case " $* " in
+    *" is-active "*) [ -e "$HOME/unit-on" ] ;;
+    *" stop "*) rm -f "$HOME/unit-on" ;;
+esac
+EOF
+    chmod +x "$h/.local/bin/systemd-run" "$h/.local/bin/systemctl"
+    printf '%s\n' "$h"
+}
+
+# rc_open <home> [args]: the command in the sandbox. Output in $OUT, status in $RC.
+rc_open() {
+    local h="$1"
+    shift
+    sandboxed "$h" /dev/null "$h" env XDG_RUNTIME_DIR="$h/run" "$ROOT/bin/rc-open" "$@"
+}
+
+t_rc_open_skill_linked() {
+    local h f ad link
+    h="$(new_home)"; f="$CASE_DIR/features.md"; ad="$(ad_copy)" || return 1
+    write_features "$f" claude claude-rc-open
+    install_ok "$h" "$f" "$ad" || return 1
+    link="$h/$SKILLS_DIR/open-project"
+    [ "$(readlink -f "$link")" = "$ROOT/claude/skills/open-project" ] \
+        || { fail "claude-rc-open on: ~/$SKILLS_DIR/open-project points at '$(readlink "$link")'"; show_output; return 1; }
+    [ "$(readlink -f "$h/.local/bin/rc-open")" = "$ROOT/bin/rc-open" ] \
+        || { fail "~/.local/bin/rc-open does not resolve to $ROOT/bin/rc-open"; show_output; return 1; }
+    write_features "$f" claude
+    install_ok "$h" "$f" "$ad" || return 1
+    [ ! -L "$link" ] || { fail "claude-rc-open off: ~/$SKILLS_DIR/open-project is still there"; show_output; }
+}
+
+t_rc_open_starts_and_stops() {
+    local h
+    h="$(rc_open_home 'Ready')"
+    rc_open "$h" 'alpha one'
+    [ "$RC" -eq 0 ] && grep -q 'look for: .*-alpha-one' "$OUT" \
+        || { fail "opening a trusted project exited $RC"; show_output 15 rc-open; return 1; }
+    grep -q -- "--unit=rc-open-alpha-one.service .*WorkingDirectory=$h/projects/Alpha One .*--spawn same-dir --no-create-session-in-dir" "$h/started" \
+        || { fail "systemd-run was called with:" "$(cat "$h/started")"; return 1; }
+    ! grep -q 'permission' "$h/started" || { fail "a permission mode was passed:" "$(cat "$h/started")"; return 1; }
+    rc_open "$h" --stop 'Alpha One'
+    [ "$RC" -eq 0 ] && [ ! -e "$h/unit-on" ] \
+        || { fail "--stop exited $RC, or left the unit on"; show_output 15 rc-open; }
+}
+
+t_rc_open_unclear_name() {
+    local h
+    h="$(rc_open_home 'Ready')"
+    rc_open "$h" beta
+    [ "$RC" -eq 1 ] && grep -q '^  beta-app$' "$OUT" && grep -q '^  beta-lib$' "$OUT" && ! grep -q gamma "$OUT" \
+        || { fail "two matches: exited $RC"; show_output 15 rc-open; return 1; }
+    rc_open "$h" nothing-like-it
+    [ "$RC" -eq 1 ] && grep -q '^  gamma$' "$OUT" \
+        || { fail "no match: exited $RC"; show_output 15 rc-open; return 1; }
+    [ ! -e "$h/started" ] || fail "an unclear name started:" "$(cat "$h/started")"
+}
+
+t_rc_open_untrusted() {
+    local h before
+    h="$(rc_open_home 'Error: Workspace not trusted.')"
+    before="$(cat "$h/.claude.json")"
+    rc_open "$h" gamma
+    [ "$RC" -eq 1 ] && grep -qF "cd '$h/projects/gamma' && claude" "$OUT" \
+        || { fail "an untrusted project: exited $RC"; show_output 15 rc-open; return 1; }
+    rc_open "$h" --list
+    [ "$RC" -eq 0 ] && [ "$(grep -c "&& claude$" "$OUT")" -eq 3 ] \
+        || { fail "--list should name the 3 untrusted projects"; show_output 20 rc-open; return 1; }
+    [ "$(cat "$h/.claude.json")" = "$before" ] || fail "the trust record was changed"
 }
 
 # ------------------------------------------------------------------- runner ---
