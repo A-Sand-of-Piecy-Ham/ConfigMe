@@ -35,6 +35,7 @@ packages/manual.md.
 - [x] claude-calendar -- the calendar-check skill, kept in claude/skills here and linked into ~/.claude/skills by install.sh. Needs claude
 - [x] claude-ticktick -- the TickTick task-filing skill (todo-capture), kept in claude/skills here and linked into ~/.claude/skills by install.sh. Needs claude
 - [x] claude-dotfiles -- the skill for editing this repo (dotfiles-change), kept in claude/skills here and linked into ~/.claude/skills by install.sh. Needs claude
+- [x] claude-rc-open -- the skill for opening a project for the phone with rc-open (open-project), kept in claude/skills here and linked into ~/.claude/skills by install.sh. Linux and WSL only. Needs claude
 - [x] claude-mlrun -- the rule that heavy jobs (models, large arrays) run under mlrun from the devtools repo, so an overshoot kills the job and not WSL; kept in claude/rules here and linked into ~/.claude/rules by install.sh. Needs claude
 - [ ] kitty -- kitty's config and CRLF paste filter; on WSL also the hardware-GL launcher, Start Menu entry, kitty/kitten on PATH and Windows toast notifications
 - [ ] ghostty -- Ghostty's config (macOS and Linux)

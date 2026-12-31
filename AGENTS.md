@@ -44,8 +44,8 @@ log are in `docs/archive/` for history only, and nothing there is live.
 - **The Claude configuration is not here.** Rules, skills and hooks live
   in AdaptiveDesign, and `~/.claude` links into that checkout. A change to
   one of them is made there, under that repo's rules. The exceptions are
-  the three personal skills in `claude/skills/` (`calendar-check`,
-  `todo-capture`, `dotfiles-change`) and this machine's rule in
+  the four personal skills in `claude/skills/` (`calendar-check`,
+  `todo-capture`, `dotfiles-change`, `open-project`) and this machine's rule in
   `claude/rules/mlrun.md`: they are this repo's, and `install.sh` links
   each into `~/.claude` while its `claude-*` box is on. AdaptiveDesign's
   installer is called with no options.

@@ -72,6 +72,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\register-rc-task.p
 
 A task first runs at the next logon; `Start-ScheduledTask` starts it now.
 
+A project that is needed only now and then does not need a task. In WSL,
+`rc-open NAME` starts a server for it on request, `rc-open --stop NAME` stops
+that server, and `rc-open --list` shows every project and which ones still have
+to be trusted. It works from any Claude session on the machine, so "open NAME"
+from the phone is enough while one server is on. A server started this way is
+not restarted when it exits, and does not come back at logon.
+
 The script is separate from `install.ps1`; its parameters and removal are in the
 script's header.
 

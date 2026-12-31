@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""Open a project for Claude Remote Control, on request.
+
+    rc-open NAME         start a server for the project in ~/projects
+    rc-open --stop NAME  stop the server this command started for it
+    rc-open --list       every project, which are on, which need trust first
+
+Claude Code serves one folder per Remote Control server. This starts one when
+asked, instead of keeping one running per project. NAME ignores case, spaces
+and punctuation, and may be part of a project's name.
+
+The server is a transient systemd user unit, rc-open-<project>. So it does not
+end with the shell or Claude session that asked for it, inherits nothing from
+that session's environment, and is not started again at login. The unit is also
+how --stop knows a server of this command from any other. Nothing restarts a
+server that exits: run rc-open again. On WSL it lasts as long as WSL does.
+
+Trust is Claude Code's to ask and the owner's to give. A server without a
+terminal cannot ask: it exits, and this passes on what to run.
+"""
+
+import argparse
+import getpass
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+PROJECTS = Path.home() / "projects"
+RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
+START_SECONDS = 40
+# The flags of the servers windows/register-rc-task.ps1 starts with -OnDemand.
+# No permission mode: sessions get the machine's own setting.
+SERVER_FLAGS = "--spawn same-dir --no-create-session-in-dir"
+SERVER = re.compile(r"(?:^|/|\bdo )claude remote-control\b")
+
+
+def slug(project):
+    """The project's folder name, safe in a unit, a file and a shell word."""
+    return re.sub(r"[^a-z0-9._-]+", "-", project.name.lower()).strip("-.")
+
+
+def server_name(project):
+    return f"{getpass.getuser()}-{slug(project)}"
+
+
+def unit(project):
+    return f"rc-open-{slug(project)}.service"
+
+
+def systemctl(*args):
+    return subprocess.run(
+        ["systemctl", "--user", *args], check=False, capture_output=True, text=True
+    )
+
+
+def is_ours(project):
+    return systemctl("is-active", "--quiet", unit(project)).returncode == 0
+
+
+def projects():
+    if not PROJECTS.is_dir():
+        sys.exit(f"rc-open: {PROJECTS} does not exist.")
+    found = (p for p in PROJECTS.iterdir() if p.is_dir() and p.name[0] != ".")
+    return sorted(found, key=lambda p: p.name.lower())
+
+
+def find_project(wanted):
+    """The one project meant by `wanted`; otherwise list and exit."""
+
+    def plain(text):
+        return re.sub(r"[\W_]+", "", text.lower())
+
+    key = plain(wanted)
+    every = projects()
+    named = [p for p in every if p.name == wanted]
+    named = named or [p for p in every if plain(p.name) == key]
+    named = named or [p for p in every if key and key in plain(p.name)]
+    if len(named) == 1:
+        return named[0]
+    if named:
+        print(f"Several projects match '{wanted}'. Nothing was done. Which one?")
+    else:
+        print(
+            f"No project in {PROJECTS} matches '{wanted}'. Nothing was done. There are:"
+        )
+    for project in named or every:
+        print(f"  {project.name}")
+    sys.exit(1)
+
+
+def running_servers():
+    """Folder -> name of every Remote Control server of this user.
+
+    The logon tasks' restart loops count too: between two servers, the loop
+    alone holds the folder.
+    """
+    servers = {}
+    for proc in Path("/proc").iterdir():
+        if not proc.name.isdigit():
+            continue
+        try:
+            if proc.stat().st_uid != os.getuid():
+                continue
+            command = (proc / "cmdline").read_bytes().replace(b"\0", b" ").decode()
+            if not SERVER.search(command):
+                continue
+            folder = (proc / "cwd").resolve(strict=True)
+        except (OSError, UnicodeDecodeError):
+            continue  # it exited meanwhile, or is not ours to read
+        name = re.search(r"--name[ =]([^\s;]+)", command)
+        servers[folder] = name.group(1) if name else "a server without a name"
+    return servers
+
+
+def untrusted(candidates):
+    """The projects Claude Code has no record of being trusted in."""
+    config = Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home())) / ".claude.json"
+    try:
+        known = json.loads(config.read_text()).get("projects", {})
+    except (OSError, ValueError) as error:
+        print(f"rc-open: cannot read trust from {config}: {error}", file=sys.stderr)
+        return []
+    return [
+        p
+        for p in candidates
+        if not known.get(str(p.resolve()), {}).get("hasTrustDialogAccepted")
+    ]
+
+
+def print_trust_list(waiting):
+    print("Not trusted yet. For each one you want to open, run this once in a")
+    print("terminal on this computer, answer the question, then leave with /exit:")
+    for project in waiting:
+        print(f"  cd '{project}' && claude")
+
+
+def link(log):
+    found = re.search(r"https://claude\.ai/code\?environment=\w+", log)
+    return f"\n  {found.group()}" if found else ""
+
+
+def open_project(project):
+    folder = project.resolve()
+    already = running_servers().get(folder)
+    if already:
+        print(f"{project.name} is already on, as {already}. No second one was started.")
+        return 0
+
+    name = server_name(project)
+    log_file = RUNTIME / f"rc-open-{slug(project)}.log"
+    log_file.unlink(missing_ok=True)
+    started = subprocess.run(
+        [
+            "systemd-run",
+            "--user",
+            "--quiet",
+            "--collect",
+            f"--unit={unit(project)}",
+            f"--description=Claude Remote Control for {slug(project)}",
+            f"--property=WorkingDirectory={folder}",
+            f"--property=StandardOutput=truncate:{log_file}",
+            "--property=StandardError=inherit",
+            # Ask the server alone to stop, as Ctrl-C would; it ends its sessions.
+            "--property=KillSignal=SIGINT",
+            "--property=KillMode=mixed",
+            "--property=TimeoutStopSec=15",
+            # A login shell, because sessions take their PATH from here.
+            "bash",
+            "-lc",
+            f"exec claude remote-control --name {name} {SERVER_FLAGS}",
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if started.returncode != 0:
+        print(f"{project.name} could not be started:\n{started.stderr.strip()}")
+        return 1
+
+    log = ""
+    deadline = time.monotonic() + START_SECONDS
+    while time.monotonic() < deadline:
+        time.sleep(0.5)
+        alive = is_ours(project)
+        log = log_file.read_text(errors="replace") if log_file.exists() else ""
+        if not alive:
+            break
+        if re.search(r"\bReady\s*$", log, re.MULTILINE):
+            print(f"{project.name} is on. On the phone, look for: {name}{link(log)}")
+            return 0
+
+    systemctl("stop", unit(project))
+    if "not trusted" in log:
+        print(
+            f"{project.name} was not started: Claude Code does not trust its folder yet."
+        )
+        print_trust_list([project])
+        rest = [p for p in untrusted(projects()) if p != project]
+        if rest:
+            print(f"{len(rest)} more are not trusted either: rc-open --list")
+        return 1
+    print(f"{project.name} did not come online. Nothing was left running. It said:")
+    print(log.strip() or f"(nothing, in {START_SECONDS} seconds)")
+    return 1
+
+
+def stop_project(project):
+    if is_ours(project):
+        stopped = systemctl("stop", unit(project))
+        if stopped.returncode != 0:
+            print(f"{project.name} could not be stopped:\n{stopped.stderr.strip()}")
+            return 1
+        print(f"{project.name} is off, and so are the sessions it served.")
+        return 0
+    other = running_servers().get(project.resolve())
+    if other:
+        print(
+            f"{project.name} is on as {other}, which rc-open did not start. Left alone."
+        )
+        return 1
+    print(f"{project.name} was not on.")
+    return 0
+
+
+def list_projects():
+    every = projects()
+    servers = running_servers()
+    waiting = untrusted(every)
+    print("On:")
+    on = [p for p in every if p.resolve() in servers]
+    for project in on:
+        by = "by" if is_ours(project) else "not by"
+        print(
+            f"  {project.name}, as {servers[project.resolve()]} (started {by} rc-open)"
+        )
+    if not on:
+        print("  none")
+    print("Ready to open:")
+    for project in every:
+        if project not in on and project not in waiting:
+            print(f"  {project.name}")
+    if waiting:
+        print_trust_list(waiting)
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog="rc-open",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    what = parser.add_mutually_exclusive_group(required=True)
+    what.add_argument("name", nargs="?", metavar="NAME", help="the project to open")
+    what.add_argument("--stop", metavar="NAME", help="stop the server of this project")
+    what.add_argument("--list", action="store_true", help="show every project")
+    args = parser.parse_args()
+    if args.list:
+        return list_projects()
+    if args.stop is not None:
+        return stop_project(find_project(args.stop))
+    return open_project(find_project(args.name))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

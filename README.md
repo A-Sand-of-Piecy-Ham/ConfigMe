@@ -18,7 +18,7 @@ failing on it, and keeps one checkout authoritative when a machine has two.
 | SSH | Connection multiplexing; host-specific settings stay machine-local |
 | Ccache | Compiler cache configuration |
 | Claude Code | `CLAUDE.md`, always-loaded rules, skills and hooks, from [AdaptiveDesign](#claude-code-adaptivedesign) |
-| `bin/` | Small helpers the configs call -- tmux session attach, kitty/nvim glue |
+| `bin/` | Small helpers the configs call -- tmux session attach, kitty/nvim glue -- and [`rc-open`](docs/windows.md#remote-control-in-wsl), which opens a project for the phone |
 
 ## Install
 
@@ -60,14 +60,15 @@ heavy jobs run under `mlrun` (from the devtools repo), so a job that runs
 out of memory is killed alone instead of taking WSL down. Its box is
 `claude-mlrun`, and it is linked and unlinked like the skills below.
 
-Three personal skills are kept here instead, in `claude/skills/`:
-`calendar-check`, `todo-capture` and `dotfiles-change`. After
+Four personal skills are kept here instead, in `claude/skills/`:
+`calendar-check`, `todo-capture`, `dotfiles-change` and `open-project`. After
 AdaptiveDesign's installer, `install.sh` links each one whose `claude-*` box
 is on in features.md to `~/.claude/skills/<skill>`, and removes the link of
 each one that is off. It only ever replaces or removes a link into this
 checkout or into AdaptiveDesign's old `includes/`; a real directory or a
 link elsewhere at that place is left alone and reported. `install.ps1` does
-the same on Windows with junctions, and `--doctor` shows AdaptiveDesign's
+the same on Windows with junctions, except for `open-project` (`rc-open`
+needs systemd), and `--doctor` shows AdaptiveDesign's
 own check in its claude section, followed by one line per personal skill.
 
 - `ADAPTIVE_DESIGN_DIR` points the installer at a clone elsewhere.
@@ -75,7 +76,7 @@ own check in its claude section, followed by one line per personal skill.
   reported, and the rest of the install carries on.
 
 Edit the Claude configuration in the AdaptiveDesign checkout, not here; the
-three personal skills are the exception, edited in `claude/skills/`.
+four personal skills are the exception, edited in `claude/skills/`.
 
 ## Checking a machine
 
